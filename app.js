@@ -5384,6 +5384,7 @@ $("rankExport").addEventListener("click", exportRanking);
 $("search").addEventListener("input", render);
 $("key").addEventListener("change", render);
 $("reset").addEventListener("click", () => {
+  if (cloudOnline) { alert("Para restablecer avances en D1, importa un Excel actualizado con autorización."); return; }
   if (confirm("¿Borrar todos los avances guardados en este navegador?")) {
     advances = {};
     save();
@@ -5887,6 +5888,7 @@ async function importFile() {
       if (advances[r.id]) keep[r.id] = { ...advances[r.id] };
       if (newAdv[r.id]) keep[r.id] = { ...keep[r.id], ...newAdv[r.id] };
     }
+    await uploadToCloud(data, keep);
     base = data;
     advances = keep;
     localStorage.setItem("f2f-participantes-2026", JSON.stringify(base));
@@ -5905,6 +5907,10 @@ async function importFile() {
 }
 $("importBtn").addEventListener("click", importFile);
 $("restoreBase").addEventListener("click", () => {
+  if (cloudOnline) {
+    $("importStatus").textContent = "En modo nube, restaura los originales importando el Excel correspondiente.";
+    return;
+  }
   if (
     !confirm(
       "¿Restaurar la lista original de participantes? Se conservarán los avances de códigos coincidentes.",
@@ -5924,3 +5930,63 @@ $("restoreBase").addEventListener("click", () => {
 setupMainTabs();
 updateKeys();
 render();
+
+// Sincronización D1: lectura pública y escritura protegida por token de administrador.
+const API_URL = 'https://face-to-face-api.iphone-antonio27.workers.dev';
+let cloudOnline = false;
+async function api(path, init = {}) {
+  const response = await fetch(API_URL + path, init);
+  const body = await response.json().catch(() => { throw Error('El Worker no devolvió JSON. Publica worker.js.'); });
+  if (!response.ok) throw Error(body.error || `HTTP ${response.status}`);
+  return body;
+}
+function cloudStatus(message) { $('cloudStatus').textContent = message; }
+async function refreshCloud() {
+  try {
+    cloudStatus('Consultando Cloudflare D1…');
+    const response = await api('/participantes');
+    if (!Array.isArray(response.participantes)) throw Error('Respuesta inesperada del Worker');
+    cloudOnline = true;
+    if (!response.participantes.length) {
+      cloudStatus('D1 conectada y vacía. Carga el Excel desde la pestaña de participantes.');
+      return;
+    }
+    base = response.participantes.map(row => {
+      const {avance_post, avance_smart, avance_kit, avance_multi, fecha_actualizacion, ...participant} = row;
+      return {...participant, premio:Number(participant.premio||500)};
+    });
+    advances = {};
+    for (const row of response.participantes) {
+      advances[row.id] = {};
+      for (const k of keys) if (row['avance_'+k] !== null && row['avance_'+k] !== undefined) advances[row.id][k] = Number(row['avance_'+k]);
+    }
+    localStorage.setItem('f2f-participantes-2026',JSON.stringify(base));
+    save();
+    const available = [...new Set(base.map(x=>x.canal))];
+    // Mantiene los botones de categorías originales y actualiza los canales de datos.
+    channels.splice(0,channels.length,...available);
+    activeChannel = available.includes(activeChannel)?activeChannel:available[0];
+    $('channel').innerHTML=available.map(c=>`<option>${safe(c)}</option>`).join('');
+    $('channel').value=activeChannel;
+    $('total').textContent=base.length;
+    $('channels').textContent=available.length;
+    $('pairs').textContent=new Set(base.map(x=>x.canal+'|'+x.llave)).size;
+    clearDetail(); updateKeys(); render();
+    cloudStatus(`D1 sincronizada: ${base.length} participantes.`);
+  } catch(error) { cloudOnline=false; cloudStatus('Sin conexión a D1: '+error.message+'. Se muestran los datos locales.'); }
+}
+async function uploadToCloud(data, nextAdvances) {
+  if (!cloudOnline) throw Error('No hay conexión con D1. Comprueba el Worker y presiona Actualizar D1.');
+  const token=$('adminToken').value.trim();
+  if (!token) throw Error('Introduce el token de administrador para cargar el Excel a D1.');
+  const rows=data.map(r=>({...r,...Object.fromEntries(keys.map(k=>['avance_'+k, nextAdvances[r.id]?.[k] ?? null]))}));
+  // Envía bloques para evitar límites de tamaño de solicitudes.
+  for(let i=0;i<rows.length;i+=50){
+    const response=await api('/participantes',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({participantes:rows.slice(i,i+50)})});
+    if(response.guardados!==Math.min(50,rows.length-i))throw Error('No se confirmó el bloque '+(Math.floor(i/50)+1));
+    $('importStatus').textContent=`Guardando en D1: ${Math.min(i+50,rows.length)} de ${rows.length}…`;
+  }
+  $('adminToken').value='';
+}
+$('cloudRefresh').addEventListener('click',refreshCloud);
+refreshCloud();

@@ -1,1 +1,200 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Face to Face | Diciembre 2026</title><link rel="stylesheet" href="styles.css"></head><body><header><div style="font-weight:700;letter-spacing:2px">INCENTIVO FUERZA DE VENTA · DICIEMBRE 2026</div><h1>FACE TO FACE</h1><p>Competencia por parejas · Metas, avance y resultados</p></header><main class="wrap"><section class="cards"><div class="card"><small>Participantes</small><strong id="total">0</strong></div><div class="card"><small>Enfrentamientos</small><strong id="pairs">0</strong></div><div class="card"><small>Canales</small><strong id="channels">0</strong></div><div class="card"><small>Gift cards según categoría</small><strong>Q500–Q1,500</strong></div></section><section class="panel"><h2>Cargar participantes desde Excel</h2><p class="muted">Selecciona un archivo .xlsx con una hoja por sección. También puedes importar un CSV con la columna canal.</p><div class="controls"><input id="excelFile" type="file" accept=".xlsx,.csv" aria-label="Seleccionar Excel de participantes"><button type="button" id="importBtn">Cargar archivo</button><button type="button" class="secondary" id="restoreBase">Restaurar participantes originales</button></div><p id="importStatus" aria-live="polite" class="tiny">La carga reemplaza los participantes actuales después de tu confirmación. Los avances existentes se conservarán únicamente para códigos coincidentes.</p></section><section class="panel"><h2>Secciones del Excel</h2><div id="tabs" class="tabs" role="group" aria-label="Secciones de competencia"></div><p class="tiny">Selecciona una sección para consultar sus participantes, ranking y ganadores.</p></section><section class="panel"><h2>Buscar competencia</h2><div class="controls"><select id="channel"></select><input id="search" type="search" placeholder="Buscar nombre, código, región o distribuidor"><select id="key"><option value="">Todas las llaves</option></select><button id="export" class="secondary">Exportar CSV</button><button id="reset" class="secondary">Restablecer avances</button></div><p class="tiny" id="count"></p><div class="scroll"><table><thead><tr><th>Llave</th><th>Participante</th><th>Código</th><th>Región / Distribuidor</th><th>Meta</th><th>Avance</th><th>Cumplimiento</th><th>Premio</th><th>Acción</th></tr></thead><tbody id="rows"></tbody></table></div></section><section class="panel"><h2>Ranking y ganadores por sección</h2><div class="controls"><label>Vista <select id="rankMode"><option value="all">Ranking general</option><option value="winners">Ganadores por llave</option></select></label><button class="secondary" id="rankExport">Exportar ranking CSV</button></div><div class="cards" id="rankStats"></div><div class="scroll"><table><thead id="rankHead"></thead><tbody id="rankRows"></tbody></table></div><p class="tiny" id="rankNote"></p></section><section class="panel" id="detail"><h2>Duelo Face to Face</h2><p class="muted">Selecciona «Ver duelo» en la tabla para comparar participantes y registrar sus resultados.</p></section><section class="notice"><b>Regla:</b> gana quien consiga el mayor sobrecumplimiento de su meta. Para comparar varias metas se usa el promedio de cumplimiento de los indicadores aplicables como criterio provisional; confirma la ponderación oficial antes de adjudicar premios. Las cifras importadas son metas, no ventas realizadas. Los avances se guardan solo en este navegador.</section></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Face to Face | Diciembre 2026</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <div style="font-weight: 700; letter-spacing: 2px">
+        INCENTIVO FUERZA DE VENTA · DICIEMBRE 2026
+      </div>
+      <h1>FACE TO FACE</h1>
+      <p>Competencia por parejas · Metas, avance y resultados</p>
+    </header>
+    <nav id="mainNav" class="nav tabs" role="tablist" aria-label="Navegación principal">
+      <button
+        id="rankingTab"
+        type="button"
+        class="tab active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="ranking"
+        tabindex="0"
+      >
+        Ranking General
+      </button>
+      <button
+        id="categoriesTab"
+        type="button"
+        class="tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="categories"
+        tabindex="-1"
+      >
+        Categorías
+      </button>
+      <button
+        id="participantsTab"
+        type="button"
+        class="tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="participants"
+        tabindex="-1"
+      >
+        Cargar participantes desde Excel
+      </button>
+    </nav>
+    <main class="wrap">
+      <section class="cards">
+        <div class="card">
+          <small>Participantes</small><strong id="total">0</strong>
+        </div>
+        <div class="card">
+          <small>Enfrentamientos</small><strong id="pairs">0</strong>
+        </div>
+        <div class="card">
+          <small>Categorías</small><strong id="channels">0</strong>
+        </div>
+        <div class="card">
+          <small>Gift cards según categoría</small><strong>Q500–Q1,500</strong>
+        </div>
+      </section>
+      <section
+        class="panel"
+        id="ranking"
+        role="tabpanel"
+        aria-labelledby="rankingTab"
+        tabindex="0"
+      >
+        <h2>Ranking General</h2>
+        <div class="controls">
+          <label
+            >Mostrar
+            <select id="rankMode">
+              <option value="all">Todos los participantes</option>
+              <option value="winners">Ganadores</option>
+              <option value="ties">Empates</option>
+              <option value="nonWinners">No ganadores</option>
+            </select></label
+          ><button class="secondary" id="rankExport">
+            Exportar ranking CSV
+          </button>
+        </div>
+        <div class="cards" id="rankStats"></div>
+        <div class="scroll">
+          <table>
+            <thead id="rankHead"></thead>
+            <tbody id="rankRows"></tbody>
+          </table>
+        </div>
+        <p class="tiny" id="rankNote"></p>
+      </section>
+      <section
+        class="section-group"
+        id="categories"
+        role="tabpanel"
+        aria-labelledby="categoriesTab"
+        tabindex="0"
+        hidden
+      >
+        <section class="panel">
+          <h2 id="categories-heading">Categorías</h2>
+          <div
+            id="tabs"
+            class="tabs"
+            role="group"
+            aria-label="Secciones de competencia"
+          ></div>
+          <p class="tiny">
+            Selecciona una categoría para consultar sus participantes, ranking y
+            ganadores.
+          </p>
+        </section>
+        <section class="panel">
+          <h2>Buscar competencia</h2>
+          <div class="controls">
+            <select id="channel"></select
+            ><input
+              id="search"
+              type="search"
+              placeholder="Buscar nombre, código, región o distribuidor"
+            /><select id="key">
+              <option value="">Todas las llaves</option></select
+            ><button id="export" class="secondary">Exportar CSV</button
+            ><button id="reset" class="secondary">Restablecer avances</button>
+          </div>
+          <p class="tiny" id="count"></p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Llave</th>
+                  <th>Participante</th>
+                  <th>Código</th>
+                  <th>Región / Distribuidor</th>
+                  <th>Meta</th>
+                  <th>Avance</th>
+                  <th>Cumplimiento</th>
+                  <th>Premio</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel" id="detail">
+          <h2>Duelo Face to Face</h2>
+          <p class="muted">
+            Selecciona «Ver duelo» en la tabla para comparar participantes y
+            revisar sus avances.
+          </p>
+        </section>
+      </section>
+      <section
+        class="panel"
+        id="participants"
+        role="tabpanel"
+        aria-labelledby="participantsTab"
+        tabindex="0"
+        hidden
+      >
+        <h2>Cargar participantes desde Excel</h2>
+        <p class="muted">
+          Selecciona un archivo .xlsx con una hoja por sección. También puedes
+          importar un CSV con la columna canal.
+        </p>
+        <div class="controls">
+          <input
+            id="excelFile"
+            type="file"
+            accept=".xlsx,.csv"
+            aria-label="Seleccionar Excel de participantes"
+          /><button type="button" id="importBtn">Cargar archivo</button
+          ><button type="button" class="secondary" id="restoreBase">
+            Restaurar participantes originales
+          </button>
+        </div>
+        <p id="importStatus" aria-live="polite" class="tiny">
+          La carga reemplaza los participantes actuales después de tu
+          confirmación. Los avances existentes se conservarán únicamente para
+          códigos coincidentes.
+        </p>
+      </section>
+      <section class="notice">
+        <b>Regla:</b> gana quien consiga el mayor sobrecumplimiento de su meta.
+        Para comparar varias metas se usa el promedio de cumplimiento de los
+        indicadores aplicables como criterio provisional; confirma la
+        ponderación oficial antes de adjudicar premios. Las cifras importadas
+        son metas, no ventas realizadas. Los avances se guardan solo en este
+        navegador.
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

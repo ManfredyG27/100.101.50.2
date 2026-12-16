@@ -14,9 +14,20 @@ body {
   margin: 0;
 }
 header {
+  position: relative;
   background: linear-gradient(120deg, #b9001c, #ee2836);
   color: white;
   padding: 30px max(20px, 5vw);
+}
+header .header-update {
+  position: absolute;
+  top: 30px;
+  right: max(20px, 5vw);
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.95;
+  text-align: right;
 }
 header h1 {
   font-size: clamp(28px, 4vw, 48px);
@@ -210,6 +221,10 @@ tr:hover {
   cursor: default;
 }
 @media (max-width: 640px) {
+  header .header-update {
+    position: static;
+    margin: 8px 0 4px;
+  }
   .section-group,
   #ranking,
   #participants {

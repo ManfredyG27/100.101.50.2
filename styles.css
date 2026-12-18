@@ -220,6 +220,37 @@ tr:hover {
   color: #333;
   cursor: default;
 }
+.traffic-light {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.traffic-light i {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+}
+.traffic-light--red {
+  color: #b42318;
+}
+.traffic-light--red i {
+  background: #d92d20;
+}
+.traffic-light--yellow {
+  color: #8a5b00;
+}
+.traffic-light--yellow i {
+  background: #fdb022;
+}
+.traffic-light--green {
+  color: #067647;
+}
+.traffic-light--green i {
+  background: #12b76a;
+}
 @media (max-width: 640px) {
   header .header-update {
     position: static;

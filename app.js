@@ -5156,6 +5156,30 @@ function metrics(x) {
 function actual(x, k) {
   return Math.max(0, Number(advances[x.id]?.[k] || 0));
 }
+function trafficIndicator(x, k) {
+  const goal = Number(x[k]);
+  if (!keys.includes(k) || goal <= 0) return "";
+
+  const attainment = (actual(x, k) / goal) * 100;
+  const status =
+    attainment >= 100 ? "green" : attainment >= 80 ? "yellow" : "red";
+  const labels = {
+    green: "Meta alcanzada",
+    yellow: "Cerca de la meta",
+    red: "Por debajo de la meta",
+  };
+  const indicatorText =
+    k === "multi"
+      ? `Alcance ${attainment.toFixed(1)}% del multiproducto`
+      : `${labels[status]} · ${attainment.toFixed(1)}% de la meta`;
+
+  return `
+    <span class="traffic-light traffic-light--${status}">
+      <i aria-hidden="true"></i>
+      ${indicatorText}
+    </span>
+  `;
+}
 function pct(x) {
   const a = goals(x);
   return a.length
@@ -5302,6 +5326,7 @@ function detail() {
                 <label>
                   ${names[k]} · Meta ${r[k]}
                   <input type="number" value="${actual(r, k)}" readonly aria-readonly="true" tabindex="-1">
+                  ${trafficIndicator(r, k)}
                 </label>
               `,
             )

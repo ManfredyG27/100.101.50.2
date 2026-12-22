@@ -5168,10 +5168,7 @@ function trafficIndicator(x, k) {
     yellow: "Cerca de la meta",
     red: "Por debajo de la meta",
   };
-  const indicatorText =
-    k === "multi"
-      ? `Alcance ${attainment.toFixed(1)}% del multiproducto`
-      : `${labels[status]} · ${attainment.toFixed(1)}% de la meta`;
+  const indicatorText = `${labels[status]} · ${attainment.toFixed(1)}%`;
 
   return `
     <span class="traffic-light traffic-light--${status}">

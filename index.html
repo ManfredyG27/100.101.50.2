@@ -5,6 +5,44 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Face to Face | Diciembre 2026</title>
     <link rel="stylesheet" href="styles.css" />
+<style>
+.dashboard-pro{--dash-ink:#14223d;--dash-red:#d60035;color:var(--dash-ink)}.dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.dash-head h2{font-size:clamp(25px,3vw,38px);margin:0}.dash-sync{background:#e7f6ec;color:#17643a;border-radius:24px;padding:9px 14px;font-size:13px;font-weight:700}.dash-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:22px 0}.dash-filters label{flex:1 1 175px;font-size:13px;font-weight:700}.dash-filters select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #cbd3df;border-radius:9px;background:#fff;color:#17233a}.dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}.dash-kpi,.dash-box{background:#fff;border:1px solid #dce2eb;border-radius:15px;padding:20px;box-shadow:0 3px 12px #14223d0a}.dash-kpi small{display:block;color:#59657b}.dash-kpi strong{display:block;font-size:clamp(25px,3vw,38px);margin-top:10px}.dash-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin:14px 0}.dash-box h3{margin:0 0 20px}.dash-bar-row{display:grid;grid-template-columns:112px 1fr 66px;gap:9px;align-items:center;margin:15px 0;font-size:13px}.dash-track{height:15px;border-radius:12px;background:#edf0f5;overflow:hidden}.dash-fill{height:100%;background:linear-gradient(90deg,#db0036,#f05268);border-radius:12px}.dash-leader,.dash-state{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #e9edf3}.dash-leader span{overflow-wrap:anywhere}.dash-leader b{white-space:nowrap;color:#126d3c}.dash-duel-people{display:flex;align-items:center;gap:12px;justify-content:space-between}.dash-duel-people div{min-width:0;overflow-wrap:anywhere}.dash-duel-people strong{display:block;color:#127044;font-size:22px}.dash-duel-people em{font-style:normal;color:#6d7890}.dashboard-pro button:focus-visible,.dashboard-pro select:focus-visible{outline:3px solid #386dff;outline-offset:2px}@media(max-width:800px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid{grid-template-columns:1fr}}@media(max-width:430px){.dash-kpis{grid-template-columns:1fr 1fr}.dash-kpi{padding:12px}.dash-bar-row{grid-template-columns:78px 1fr 50px;font-size:11px}.dash-box{padding:13px}}
+
+/* Dashboard PRO v2: diseño de la maqueta, independiente del CSS original */
+body:has(#dashboard:not([hidden])) #legacySummary{display:none}
+body:has(#dashboard:not([hidden])){background:#f3f5f9}
+body:has(#dashboard:not([hidden])) .wrap{max-width:1500px;width:calc(100% - 40px);margin:26px auto}
+body:has(#dashboard:not([hidden])) header{background:linear-gradient(135deg,#b9001c,#c90025);color:#fff}
+body:has(#dashboard:not([hidden])) #mainNav{background:#fff;border-bottom:1px solid #e2e7ef;box-shadow:0 2px 10px #17213a12}
+.dashboard-pro.panel{background:transparent;border:0;box-shadow:none;padding:0!important;margin:0;color:#101d39}
+.dashboard-pro .dash-head{padding:8px 5px 15px;align-items:center}
+.dashboard-pro .dash-head h2{font-size:clamp(30px,4vw,48px);font-weight:850;letter-spacing:-1.5px;line-height:1.1;color:#111e39}
+.dashboard-pro .dash-head p{margin:8px 0;color:#6a7386}
+.dashboard-pro .dash-sync{padding:12px 18px;background:#dff5e6;color:#116331;box-shadow:inset 0 0 0 1px #c8ebd2;font-size:14px}
+.dashboard-pro .dash-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:14px;margin:18px 0 24px}
+.dashboard-pro .dash-filters label{display:block;background:#fff;padding:12px 15px;border:1px solid #d7dfeb;border-radius:13px;box-shadow:0 4px 14px #1827440a;color:#44506a;font-weight:650}
+.dashboard-pro .dash-filters select{margin-top:7px;border:0;padding:4px 0;width:100%;font-weight:750;color:#142342;background:#fff}
+.dashboard-pro .dash-filters button{height:48px;align-self:end;border-radius:12px}
+.dashboard-pro .dash-kpis{gap:15px;margin-bottom:23px}
+.dashboard-pro .dash-kpi{min-height:130px;padding:22px;border-radius:18px;border:1px solid #dce2ed;box-shadow:0 8px 20px #1527470c;background:#fff;position:relative;overflow:hidden}
+.dashboard-pro .dash-kpi:before{content:'';position:absolute;left:0;top:20px;bottom:20px;width:5px;background:#d60035;border-radius:0 8px 8px 0}
+.dashboard-pro .dash-kpi small{font-size:14px;font-weight:750;color:#253453}
+.dashboard-pro .dash-kpi strong{font-size:clamp(32px,3.4vw,48px);font-weight:850;color:#0f1d3b;letter-spacing:-1px}
+.dashboard-pro .dash-grid{grid-template-columns:1.25fr 1fr;gap:18px;margin:18px 0}
+.dashboard-pro .dash-box{border:1px solid #dce2ed;border-radius:19px;padding:25px 27px;box-shadow:0 8px 20px #1527470c;min-height:235px;background:#fff}
+.dashboard-pro .dash-box h3{font-size:23px;font-weight:800;color:#111e39;letter-spacing:-.5px;margin:0 0 25px}
+.dashboard-pro .dash-bar-row{grid-template-columns:125px minmax(0,1fr);gap:18px;margin:22px 0;font-weight:650}
+.dashboard-pro .dash-track{height:40px;background:#edf0f6;border-radius:5px}
+.dashboard-pro .dash-fill{background:linear-gradient(90deg,#e50039,#d40034);border-radius:5px}
+.dashboard-pro .dash-leader{padding:13px 2px}.dashboard-pro .dash-leader span{font-weight:750;color:#1c2c4c}.dashboard-pro .dash-leader small{font-weight:400;color:#778198}
+.dashboard-pro .dash-leader b{padding:8px 11px;border-radius:10px;background:#e4f6df;color:#146c30}
+.dashboard-pro .dash-state{font-size:15px}.dashboard-pro .dash-state strong{font-size:22px;color:#142747}
+.dashboard-pro .dash-duel-people{padding:8px 0 17px}.dashboard-pro .dash-duel-people b{font-size:15px}.dashboard-pro .dash-duel-people strong{font-size:26px;margin-top:8px}
+.dashboard-pro #dashViewDuel{background:#d60035;border-color:#d60035;color:white;border-radius:11px;font-weight:800;padding:12px 20px}
+.dashboard-pro .tiny{color:#758097}
+@media(max-width:900px){.dashboard-pro .dash-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-pro .dash-grid{grid-template-columns:1fr}.dashboard-pro .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){body:has(#dashboard:not([hidden])) .wrap{width:calc(100% - 22px)}.dashboard-pro .dash-filters{grid-template-columns:1fr}.dashboard-pro .dash-kpis{gap:9px}.dashboard-pro .dash-kpi{min-height:115px;padding:15px}.dashboard-pro .dash-kpi small{font-size:12px}.dashboard-pro .dash-kpi strong{font-size:29px}.dashboard-pro .dash-box{padding:18px}.dashboard-pro .dash-bar-row{grid-template-columns:85px minmax(0,1fr);gap:8px;font-size:12px}}
+</style>
   </head>
   <body>
     <header>
@@ -12,22 +50,23 @@
         INCENTIVO FUERZA DE VENTA · DICIEMBRE 2026
       </div>
       <p class="header-update">
-        Ultima fecha de actualizacion: 21/12/2026
+        Ultima fecha de actualizacion: 20/12/2026
       </p>
       <h1>FACE TO FACE</h1>
       <p>Competencia por parejas · Metas, avance y resultados</p>
     </header>
     <nav id="mainNav" class="nav tabs" role="tablist" aria-label="Navegación principal">
+      <span class="pro-brand"><span class="pro-brand-icon">●●</span> Face to Face</span><button id="dashboardTab" type="button" class="tab active" role="tab" aria-selected="true" aria-controls="dashboard" tabindex="0">Dashboard</button>
       <button
         id="rankingTab"
         type="button"
-        class="tab active"
+        class="tab"
         role="tab"
-        aria-selected="true"
+        aria-selected="false"
         aria-controls="ranking"
-        tabindex="0"
+        tabindex="-1"
       >
-        Ranking General
+        Ranking
       </button>
       <button
         id="categoriesTab"
@@ -49,11 +88,11 @@
         aria-controls="participants"
         tabindex="-1"
       >
-        Cargar participantes desde Excel
+        Cargar Excel
       </button>
     </nav>
     <main class="wrap">
-      <section class="cards">
+      <section class="cards" id="legacySummary">
         <div class="card">
           <small>Participantes</small><strong id="total">0</strong>
         </div>
@@ -67,12 +106,21 @@
           <small>Gift cards según categoría</small><strong>Q500–Q1,500</strong>
         </div>
       </section>
+      <section class="panel dashboard-pro" id="dashboard" role="tabpanel" aria-labelledby="dashboardTab" tabindex="0">
+        <div class="dash-head"><div><h2>Dashboard PRO</h2><p class="muted">Resultados reales · Face to Face Diciembre 2026</p></div><div class="dash-sync" id="dashSync">● Consultando datos…</div></div>
+        <div class="dash-filters"><label>Canal<select id="dashCanal"><option value="">Todos</option></select></label><label>Región<select id="dashRegion"><option value="">Todas</option></select></label><label>Grupo / distribuidor<select id="dashGrupo"><option value="">Todos</option></select></label><button type="button" id="dashReset" class="secondary">Limpiar filtros</button></div>
+        <div class="dash-kpis"><div class="dash-kpi"><span class="pro-kpi-icon">♙</span><div><small>Participantes</small><strong id="dashTotal">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">◎</span><div><small>Cumplimiento promedio</small><strong id="dashAverage">0 %</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">♕</span><div><small>Con meta alcanzada</small><strong id="dashReached">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">⚔</span><div><small>Duelos activos</small><strong id="dashPairs">0</strong></div></div></div>
+        <div class="dash-grid"><article class="dash-box"><h3>Cumplimiento por indicador</h3><div id="dashBars"></div><p class="tiny">Avance total ÷ meta total de cada indicador, para la selección.</p></article><article class="dash-box"><h3>Top 3 del ranking</h3><div id="dashLeaders"></div><p class="tiny">Clasificación provisional por cumplimiento promedio.</p></article></div>
+        <div class="dash-box pro-duel-box"><div class="pro-duel-head"><h3>Duelo destacado</h3><span>Resultado provisional</span></div><div id="dashDuel"></div></div><details class="pro-states"><summary>Ver estado de las llaves</summary><div id="dashStates"></div></details>
+        <p class="tiny">Los resultados son provisionales. Se utiliza el mismo cálculo de cumplimiento de la página (Postpago, Smartphones y Kit con meta positiva). Los filtros no modifican la base de datos.</p>
+      </section>
       <section
         class="panel"
         id="ranking"
         role="tabpanel"
         aria-labelledby="rankingTab"
         tabindex="0"
+        hidden
       >
         <h2>Ranking General</h2>
         <div class="controls">
@@ -200,6 +248,12 @@
         navegador.
       </section>
     </main>
+    <dialog id="duelDialog" class="duel-dialog" aria-label="Detalle del duelo">
+      <div class="duel-dialog-header">
+        <button type="button" id="closeDuelDialog">Cerrar</button>
+      </div>
+      <div id="duelDialogContent"></div>
+    </dialog>
     <script src="app.js"></script>
   </body>
 </html>

@@ -5224,19 +5224,8 @@ function openDuel(id) {
   const participant = base.find((r) => r.id === id);
   if (!participant) return;
 
-  if (activeChannel !== participant.canal) {
-    activeChannel = participant.canal;
-    $("channel").value = activeChannel;
-    $("key").value = "";
-    $("search").value = "";
-    updateKeys();
-    render();
-  }
-
-  selected = participant.id;
-  detail();
-  $("categoriesTab").click();
-  $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("duelDialogContent").innerHTML = duelContent(participant);
+  $("duelDialog").showModal();
 }
 function render() {
   renderTabs();
@@ -5263,15 +5252,7 @@ function render() {
       b.addEventListener("click", () => openDuel(b.dataset.id)),
     );
 }
-function detail() {
-  const x = base.find(
-    (r) => r.id === selected && r.canal === activeChannel,
-  );
-  if (!x) {
-    clearDetail();
-    return;
-  }
-
+function duelContent(x) {
   const opponents = base.filter(
     (r) =>
       r.canal === x.canal &&
@@ -5333,7 +5314,7 @@ function detail() {
     `;
   }
 
-  $("detail").innerHTML = `
+  return `
     <h2>Duelo · ${safe(x.canal)} · Llave ${safe(x.llave)}</h2>
     <div class="versus">
       ${card(x)}
@@ -5350,6 +5331,16 @@ function detail() {
     </p>
   `;
 }
+function detail() {
+  const participant = base.find(
+    (r) => r.id === selected && r.canal === activeChannel,
+  );
+  if (!participant) {
+    clearDetail();
+    return;
+  }
+  $("detail").innerHTML = duelContent(participant);
+}
 function clearDetail() {
   selected = null;
   $("detail").innerHTML = `
@@ -5360,6 +5351,10 @@ function clearDetail() {
     </p>
   `;
 }
+$("closeDuelDialog").addEventListener("click", () => $("duelDialog").close());
+$("duelDialog").addEventListener("click", (event) => {
+  if (event.target === $("duelDialog")) $("duelDialog").close();
+});
 function setupMainTabs() {
   const tabs = Array.from($("mainNav").querySelectorAll('[role="tab"]'));
 
@@ -5451,12 +5446,61 @@ $("export").addEventListener("click", () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+const categoryGroups = [
+  {
+    title: "Vendedores General",
+    channels: [
+      { value: "Asesores CVC", label: "Asesores CVC" },
+      { value: "Vendedores y POS PDV", label: "Vendedores y POS PDV" },
+    ],
+  },
+  {
+    title: "Vendedores Postpago",
+    channels: [
+      { value: "Call Center", label: "Call Center" },
+      { value: "Satelite y Venta Remota", label: "Satélite y Venta Remota" },
+      { value: "Promotores Pospago", label: "Promotores Postpago" },
+    ],
+  },
+  {
+    title: "Supervisión distribuidores",
+    channels: [
+      { value: "Supervisores Dist", label: "Supervisores Dist" },
+      { value: "Jefes Operativos", label: "Jefes Operativos" },
+    ],
+  },
+  {
+    title: "Supervisión Claro",
+    channels: [
+      { value: "Supervisores Jr", label: "Supervisores Jr" },
+      { value: "Supervisor Claro", label: "Supervisores Claro" },
+    ],
+  },
+];
 function renderTabs() {
-  $("tabs").innerHTML = channels
-    .map(
-      (c) =>
-        `<button type="button" class="tab ${c === activeChannel ? "active" : ""}" data-channel="${safe(c)}" aria-pressed="${c === activeChannel}">${safe(c)}</button>`,
-    )
+  const groupedChannels = new Set(
+    categoryGroups.flatMap((group) => group.channels.map(({ value }) => value)),
+  );
+  const groups = [...categoryGroups];
+  const otherChannels = channels
+    .filter((channel) => !groupedChannels.has(channel))
+    .map((value) => ({ value, label: value }));
+  if (otherChannels.length) {
+    groups.push({ title: "Otras categorías", channels: otherChannels });
+  }
+  $("tabs").innerHTML = groups
+    .map(({ title, channels: groupChannels }) => {
+      const buttons = groupChannels
+        .filter(({ value }) => channels.includes(value))
+        .map(
+          ({ value, label }) =>
+            `<button type="button" class="tab ${value === activeChannel ? "active" : ""}" data-channel="${safe(value)}" aria-pressed="${value === activeChannel}">${safe(label)}</button>`,
+        )
+        .join("");
+      return buttons
+        ? `<section class="category-group"><h3>${safe(title)}</h3><div class="category-buttons">${buttons}</div></section>`
+        : "";
+    })
     .join("");
   $("tabs")
     .querySelectorAll("button")
@@ -5956,6 +6000,8 @@ render();
 // Sincronización D1: lectura pública y escritura protegida por token de administrador.
 const API_URL = 'https://face-to-face-api.iphone-antonio27.workers.dev';
 let cloudOnline = false;
+let dashboardSyncedAt = null;
+let dashboardSyncError = null;
 async function api(path, init = {}) {
   const response = await fetch(API_URL + path, init);
   const body = await response.json().catch(() => { throw Error('El Worker no devolvió JSON. Publica worker.js.'); });
@@ -5969,8 +6015,11 @@ async function refreshCloud() {
     const response = await api('/participantes');
     if (!Array.isArray(response.participantes)) throw Error('Respuesta inesperada del Worker');
     cloudOnline = true;
+    dashboardSyncedAt = new Date();
+    dashboardSyncError = null;
     if (!response.participantes.length) {
       cloudStatus('D1 conectada y vacía. Carga el Excel desde la pestaña de participantes.');
+      renderDashboard();
       return;
     }
     base = response.participantes.map(row => {
@@ -5994,8 +6043,14 @@ async function refreshCloud() {
     $('channels').textContent=available.length;
     $('pairs').textContent=new Set(base.map(x=>x.canal+'|'+x.llave)).size;
     clearDetail(); updateKeys(); render();
+    renderDashboard();
     cloudStatus(`D1 sincronizada: ${base.length} participantes.`);
-  } catch(error) { cloudOnline=false; cloudStatus('Sin conexión a D1: '+error.message+'. Se muestran los datos locales.'); }
+  } catch(error) {
+    cloudOnline=false;
+    dashboardSyncError=error.message;
+    cloudStatus('Sin conexión a D1: '+error.message+'. Se muestran los datos locales.');
+    renderDashboard();
+  }
 }
 async function uploadToCloud(data, nextAdvances) {
   if (!cloudOnline) throw Error('No hay conexión con D1. Comprueba el Worker y presiona Actualizar D1.');
@@ -6012,3 +6067,129 @@ async function uploadToCloud(data, nextAdvances) {
 }
 $('cloudRefresh').addEventListener('click',refreshCloud);
 refreshCloud();
+
+// Dashboard PRO: solo lectura; utiliza los mismos datos y cálculos del ranking.
+const dashKeys = scopeKeys;
+function dashPct(value) {
+  return `${Number(value).toFixed(1)}%`;
+}
+function dashRows() {
+  return base.filter(
+    (r) =>
+      (!$("dashCanal").value || r.canal === $("dashCanal").value) &&
+      (!$("dashRegion").value || (r.region || "") === $("dashRegion").value) &&
+      (!$("dashGrupo").value || (r.grupo || "") === $("dashGrupo").value),
+  );
+}
+function renderDashboard() {
+  const ids = ["dashCanal", "dashRegion", "dashGrupo"];
+  const fields = ["canal", "region", "grupo"];
+  ids.forEach((id, i) => {
+    const el = $(id);
+    const old = el.value;
+    const options = [
+      ...new Set(base.map((r) => String(r[fields[i]] || "")).filter(Boolean)),
+    ].sort((a, b) => a.localeCompare(b, "es"));
+    el.innerHTML =
+      '<option value="">' +
+      ["Todos", "Todas", "Todos"][i] +
+      "</option>" +
+      options
+        .map((value) => `<option value="${safe(value)}">${safe(value)}</option>`)
+        .join("");
+    el.value = options.includes(old) ? old : "";
+  });
+
+  const rows = dashRows();
+  const groups = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify([row.canal, String(row.llave)]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  $("dashTotal").textContent = rows.length.toLocaleString("es-GT");
+  $("dashAverage").textContent = dashPct(
+    rows.length ? rows.reduce((sum, row) => sum + pct(row), 0) / rows.length : 0,
+  );
+  $("dashReached").textContent = rows.filter((row) => pct(row) >= 100).length;
+  $("dashPairs").textContent = groups.size;
+  $("dashSync").textContent = dashboardSyncError
+    ? `Sin conexión a D1: ${dashboardSyncError}. Se muestran datos locales.`
+    : dashboardSyncedAt
+      ? `D1 sincronizada · ${dashboardSyncedAt.toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit" })}`
+      : "Consultando D1…";
+
+  $("dashBars").innerHTML = dashKeys
+    .map((key) => {
+      const eligible = rows.filter((row) => Number(row[key]) > 0);
+      const goal = eligible.reduce((sum, row) => sum + Number(row[key]), 0);
+      const progress = eligible.reduce((sum, row) => sum + actual(row, key), 0);
+      const value = goal ? (progress / goal) * 100 : 0;
+      return `<div class="dash-bar-row"><span>${safe(names[key])}</span><div class="dash-track"><div class="dash-fill" style="width:${Math.max(0, Math.min(100, value))}%"></div><b>${goal ? dashPct(value) : "N/A"}</b></div></div>`;
+    })
+    .join("");
+
+  const leaders = [...rows].sort((a, b) => pct(b) - pct(a)).slice(0, 3);
+  $("dashLeaders").innerHTML = leaders.length
+    ? leaders
+        .map(
+          (row, index) =>
+            `<div class="dash-leader"><span class="pro-medal">${["🥇","🥈","🥉"][index]}</span><span>${safe(row.nombre)}<br><small>${safe(row.canal)}</small></span><b>${dashPct(pct(row))}</b></div>`,
+        )
+        .join("")
+    : "Sin participantes";
+
+  let resolved = 0;
+  let tied = 0;
+  let pending = 0;
+  let highlight = null;
+  for (const group of groups.values()) {
+    if (group.length < 2 || !group.every(hasData)) {
+      pending++;
+      continue;
+    }
+    const sorted = [...group].sort((a, b) => pct(b) - pct(a));
+    const difference = Math.abs(pct(sorted[0]) - pct(sorted[1]));
+    if (difference < 0.000001) {
+      tied++;
+    } else {
+      resolved++;
+      if (!highlight || difference > highlight.difference) {
+        highlight = { group: sorted, difference };
+      }
+    }
+  }
+  $("dashStates").innerHTML = [
+    ["Con líder provisional", resolved],
+    ["Empates", tied],
+    ["Pendientes / sin rival", pending],
+  ]
+    .map(
+      ([label, value]) =>
+        `<div class="dash-state"><span>${label}</span><strong>${value}</strong></div>`,
+    )
+    .join("");
+
+  if (highlight) {
+    const [first, second] = highlight.group;
+    $("dashDuel").innerHTML = `<p class="tiny">${safe(first.canal)} · Llave ${safe(first.llave)}</p><div class="dash-duel-people"><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(first.nombre)}</b><strong>${dashPct(pct(first))}</strong></span></div><em>VS</em><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(second.nombre)}</b><strong>${dashPct(pct(second))}</strong></span></div></div><p class="tiny">Resultado provisional</p><button type="button" id="dashViewDuel">Ver duelo</button>`;
+    $("dashViewDuel").addEventListener("click", () => openDuel(first.id));
+  } else {
+    $("dashDuel").textContent = "No hay duelos resueltos en esta selección.";
+  }
+}
+
+["dashCanal", "dashRegion", "dashGrupo"].forEach((id) =>
+  $(id).addEventListener("change", renderDashboard),
+);
+$("dashReset").addEventListener("click", () => {
+  $("dashCanal").value = "";
+  $("dashRegion").value = "";
+  $("dashGrupo").value = "";
+  renderDashboard();
+});
+renderDashboard();
+dashboardReady = true;
+renderDashboard();
+
+$("duelsQuick").addEventListener("click",()=>{ $("categoriesTab").click(); $("detail").scrollIntoView({behavior:"smooth",block:"start"}); });

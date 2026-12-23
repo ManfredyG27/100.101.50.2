@@ -1,0 +1,9 @@
+Dashboard PRO Face to Face
+
+1. Haz una copia de los archivos actuales de GitHub.
+2. Reemplaza solamente index.html y app.js en la raiz del repositorio.
+3. Conserva tu styles.css actual sin cambios.
+4. Confirma el commit y espera el despliegue de Cloudflare Pages o GitHub Pages.
+5. Abre la pagina y comprueba Dashboard PRO. Los datos se actualizan al consultar D1.
+
+No requiere modificar Worker ni la tabla D1. No carga ni modifica datos.

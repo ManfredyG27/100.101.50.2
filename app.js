@@ -5160,7 +5160,19 @@ function trafficIndicator(x, k) {
   const goal = Number(x[k]);
   if (!keys.includes(k) || goal <= 0) return "";
 
-  const attainment = (actual(x, k) / goal) * 100;
+  const progress = actual(x, k);
+  const attainment = (progress / goal) * 100;
+  if (k === "multi") {
+    const opened = progress >= 30;
+    const label = opened ? "Llave abierta para Gif-card" : "Llave no abierta";
+    return `
+      <span class="traffic-light traffic-light--${opened ? "green" : "red"}">
+        <i aria-hidden="true"></i>
+        ${label} · ${attainment.toFixed(1)}%
+      </span>
+    `;
+  }
+
   const status =
     attainment >= 100 ? "green" : attainment >= 80 ? "yellow" : "red";
   const labels = {
@@ -5302,7 +5314,7 @@ function duelContent(x) {
             .map(
               (k) => `
                 <label>
-                  ${names[k]} · Meta ${r[k]}
+                  ${names[k]} · ${k === "multi" ? "30 Prod." : `Meta ${r[k]}`}
                   <input type="number" value="${actual(r, k)}" readonly aria-readonly="true" tabindex="-1">
                   ${trafficIndicator(r, k)}
                 </label>

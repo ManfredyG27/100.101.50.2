@@ -5179,7 +5179,7 @@ function trafficIndicator(x, k) {
     return `
       <span class="traffic-light traffic-light--${opened ? "green" : "red"}">
         <i aria-hidden="true"></i>
-        ${label} · ${attainment.toFixed(1)}%
+        ${label} · ${formatPercent(attainment)}
       </span>
     `;
   }
@@ -5191,7 +5191,7 @@ function trafficIndicator(x, k) {
     yellow: "Cerca de la meta",
     red: "Por debajo de la meta",
   };
-  const indicatorText = `${labels[status]} · ${attainment.toFixed(1)}%`;
+  const indicatorText = `${labels[status]} · ${formatPercent(attainment)}`;
 
   return `
     <span class="traffic-light traffic-light--${status}">
@@ -5200,12 +5200,15 @@ function trafficIndicator(x, k) {
     </span>
   `;
 }
+function formatPercent(value) {
+  return `${Math.round(Number(value))}%`;
+}
 function pct(x) {
   const { goal, progress } = attainmentTotals([x]);
   return goal ? (progress / goal) * 100 : 0;
 }
 function format(x) {
-  return pct(x).toFixed(2) + "%";
+  return formatPercent(pct(x));
 }
 function save() {
   localStorage.setItem("f2f-avances-2026", JSON.stringify(advances));
@@ -6140,8 +6143,8 @@ refreshCloud();
 
 // Dashboard PRO: solo lectura; utiliza los mismos datos y cálculos del ranking.
 const dashKeys = scopeKeys;
-function dashPct(value, decimals = 1) {
-  return `${Number(value).toFixed(decimals)}%`;
+function dashPct(value) {
+  return formatPercent(value);
 }
 function dashRows() {
   return base.filter(
@@ -6206,7 +6209,7 @@ function renderDashboard() {
     ? leaders
         .map(
           (row, index) =>
-            `<div class="dash-leader"><span class="pro-medal">${["🥇","🥈","🥉"][index]}</span><span>${safe(row.nombre)}<br><small>${safe(row.canal)}</small></span><b>${dashPct(pct(row), 2)}</b></div>`,
+            `<div class="dash-leader"><span class="pro-medal">${["🥇","🥈","🥉"][index]}</span><span>${safe(row.nombre)}<br><small>${safe(row.canal)}</small></span><b>${dashPct(pct(row))}</b></div>`,
         )
         .join("")
     : "Sin participantes";
@@ -6244,7 +6247,7 @@ function renderDashboard() {
 
   if (highlight) {
     const [first, second] = highlight.group;
-    $("dashDuel").innerHTML = `<p class="tiny">${safe(first.canal)} · Llave ${safe(first.llave)}</p><div class="dash-duel-people"><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(first.nombre)}</b><strong>${dashPct(pct(first), 2)}</strong></span></div><em>VS</em><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(second.nombre)}</b><strong>${dashPct(pct(second), 2)}</strong></span></div></div><p class="tiny">Resultado provisional</p><button type="button" id="dashViewDuel">Ver duelo</button>`;
+    $("dashDuel").innerHTML = `<p class="tiny">${safe(first.canal)} · Llave ${safe(first.llave)}</p><div class="dash-duel-people"><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(first.nombre)}</b><strong>${dashPct(pct(first))}</strong></span></div><em>VS</em><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(second.nombre)}</b><strong>${dashPct(pct(second))}</strong></span></div></div><p class="tiny">Resultado provisional</p><button type="button" id="dashViewDuel">Ver duelo</button>`;
     $("dashViewDuel").addEventListener("click", () => openDuel(first.id));
   } else {
     $("dashDuel").textContent = "No hay duelos resueltos en esta selección.";

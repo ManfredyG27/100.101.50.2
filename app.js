@@ -5426,6 +5426,7 @@ $("reset").addEventListener("click", () => {
   if (confirm("¿Borrar todos los avances guardados en este navegador?")) {
     advances = {};
     save();
+    persistDataUpdatedAt(new Date());
     render();
     if (selected) detail();
   }
@@ -5980,6 +5981,7 @@ async function importFile() {
     advances = keep;
     localStorage.setItem("f2f-participantes-2026", JSON.stringify(base));
     save();
+    persistDataUpdatedAt(new Date());
     activeChannel = channels[0];
     $("channel").value = activeChannel;
     $("search").value = "";
@@ -6011,6 +6013,7 @@ $("restoreBase").addEventListener("click", () => {
   $("channel").value = activeChannel;
   updateKeys();
   render();
+  persistDataUpdatedAt(new Date());
   $("importStatus").textContent = "Participantes originales restaurados.";
 });
 
@@ -6023,6 +6026,46 @@ const API_URL = 'https://face-to-face-api.iphone-antonio27.workers.dev';
 let cloudOnline = false;
 let dashboardSyncedAt = null;
 let dashboardSyncError = null;
+const DATA_UPDATED_AT_KEY = "f2f-datos-actualizados-2026";
+function parseDataTimestamp(value) {
+  if (!value) return null;
+  const normalized = String(value).trim().replace(" ", "T");
+  const timestamp = /(?:z|[+-]\d{2}:?\d{2})$/i.test(normalized)
+    ? normalized
+    : `${normalized}Z`;
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+function showDataUpdatedAt(value) {
+  const date = value instanceof Date ? value : parseDataTimestamp(value);
+  if (!date) {
+    $("headerUpdatedAt").textContent =
+      "Última actualización de datos: no disponible";
+    $("headerJoinDate").textContent = "Fecha de altas: no disponible";
+    return;
+  }
+
+  const joinDate = new Date(date);
+  joinDate.setDate(joinDate.getDate() - 1);
+  $("headerUpdatedAt").textContent =
+    `Última actualización de datos: ${date.toLocaleString("es-GT", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`;
+  $("headerJoinDate").textContent = `Fecha de altas: ${joinDate.toLocaleDateString(
+    "es-GT",
+    { day: "2-digit", month: "2-digit", year: "numeric" },
+  )}`;
+}
+function persistDataUpdatedAt(date) {
+  localStorage.setItem(DATA_UPDATED_AT_KEY, date.toISOString());
+  showDataUpdatedAt(date);
+}
+const storedDataUpdatedAt = localStorage.getItem(DATA_UPDATED_AT_KEY);
+if (storedDataUpdatedAt) showDataUpdatedAt(storedDataUpdatedAt);
 async function api(path, init = {}) {
   const response = await fetch(API_URL + path, init);
   const body = await response.json().catch(() => { throw Error('El Worker no devolvió JSON. Publica worker.js.'); });
@@ -6038,6 +6081,11 @@ async function refreshCloud() {
     cloudOnline = true;
     dashboardSyncedAt = new Date();
     dashboardSyncError = null;
+    const latestDataUpdatedAt = response.participantes.reduce((latest, row) => {
+      const updatedAt = parseDataTimestamp(row.fecha_actualizacion);
+      return updatedAt && (!latest || updatedAt > latest) ? updatedAt : latest;
+    }, null);
+    persistDataUpdatedAt(latestDataUpdatedAt || dashboardSyncedAt);
     if (!response.participantes.length) {
       cloudStatus('D1 conectada y vacía. Carga el Excel desde la pestaña de participantes.');
       renderDashboard();
@@ -6069,6 +6117,7 @@ async function refreshCloud() {
   } catch(error) {
     cloudOnline=false;
     dashboardSyncError=error.message;
+    if (!localStorage.getItem(DATA_UPDATED_AT_KEY)) showDataUpdatedAt(null);
     cloudStatus('Sin conexión a D1: '+error.message+'. Se muestran los datos locales.');
     renderDashboard();
   }

@@ -109,10 +109,10 @@ body:has(#dashboard:not([hidden])) #mainNav{background:#fff;border-bottom:1px so
       <section class="panel dashboard-pro" id="dashboard" role="tabpanel" aria-labelledby="dashboardTab" tabindex="0">
         <div class="dash-head"><div><h2>Dashboard PRO</h2><p class="muted">Resultados reales · Face to Face Diciembre 2026</p></div><div class="dash-sync" id="dashSync">● Consultando datos…</div></div>
         <div class="dash-filters"><label>Canal<select id="dashCanal"><option value="">Todos</option></select></label><label>Región<select id="dashRegion"><option value="">Todas</option></select></label><label>Grupo / distribuidor<select id="dashGrupo"><option value="">Todos</option></select></label><button type="button" id="dashReset" class="secondary">Limpiar filtros</button></div>
-        <div class="dash-kpis"><div class="dash-kpi"><span class="pro-kpi-icon">♙</span><div><small>Participantes</small><strong id="dashTotal">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">◎</span><div><small>Cumplimiento promedio</small><strong id="dashAverage">0 %</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">♕</span><div><small>Con meta alcanzada</small><strong id="dashReached">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">⚔</span><div><small>Duelos activos</small><strong id="dashPairs">0</strong></div></div></div>
-        <div class="dash-grid"><article class="dash-box"><h3>Cumplimiento por indicador</h3><div id="dashBars"></div><p class="tiny">Avance total ÷ meta total de cada indicador, para la selección.</p></article><article class="dash-box"><h3>Top 3 del ranking</h3><div id="dashLeaders"></div><p class="tiny">Clasificación provisional por cumplimiento promedio.</p></article></div>
+        <div class="dash-kpis"><div class="dash-kpi"><span class="pro-kpi-icon">♙</span><div><small>Participantes</small><strong id="dashTotal">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">◎</span><div><small>Alcance general</small><strong id="dashAverage">0 %</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">♕</span><div><small>Con meta alcanzada</small><strong id="dashReached">0</strong></div></div><div class="dash-kpi"><span class="pro-kpi-icon">⚔</span><div><small>Duelos activos</small><strong id="dashPairs">0</strong></div></div></div>
+        <div class="dash-grid"><article class="dash-box"><h3>Cumplimiento por indicador</h3><div id="dashBars"></div><p class="tiny">Avance total ÷ meta total de cada indicador, para la selección.</p></article><article class="dash-box"><h3>Top 3 del ranking</h3><div id="dashLeaders"></div><p class="tiny">Clasificación provisional por alcance general.</p></article></div>
         <div class="dash-box pro-duel-box"><div class="pro-duel-head"><h3>Duelo destacado</h3><span>Resultado provisional</span></div><div id="dashDuel"></div></div><details class="pro-states"><summary>Ver estado de las llaves</summary><div id="dashStates"></div></details>
-        <p class="tiny">Los resultados son provisionales. Se utiliza el mismo cálculo de cumplimiento de la página (Postpago, Smartphones y Kit con meta positiva). Los filtros no modifican la base de datos.</p>
+        <p class="tiny">El alcance general es el avance total ÷ meta total de Postpago, Smartphones y Kit / barras cuando tenga meta positiva. Multiproducto no forma parte del cálculo. Los filtros no modifican la base de datos.</p>
       </section>
       <section
         class="panel"
@@ -240,12 +240,12 @@ body:has(#dashboard:not([hidden])) #mainNav{background:#fff;border-bottom:1px so
         </p>
       </section>
       <section class="notice">
-        <b>Regla:</b> gana quien consiga el mayor sobrecumplimiento de su meta.
-        Para comparar varias metas se usa el promedio de cumplimiento de los
-        indicadores aplicables como criterio provisional; confirma la
-        ponderación oficial antes de adjudicar premios. Las cifras importadas
-        son metas, no ventas realizadas. Los avances se guardan solo en este
-        navegador.
+        <b>Regla:</b> el alcance general se calcula como avance total ÷ meta
+        total de Postpago, Smartphones y Kit / barras cuando aplique.
+        Multiproducto no se incluye en el cálculo. Los resultados son
+        provisionales; confirma la ponderación oficial antes de adjudicar
+        premios. Las cifras importadas son metas, no ventas realizadas. Los
+        avances se guardan solo en este navegador.
       </section>
     </main>
     <dialog id="duelDialog" class="duel-dialog" aria-label="Detalle del duelo">

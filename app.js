@@ -5150,6 +5150,17 @@ $("pairs").textContent = new Set(base.map((x) => x.canal + "|" + x.llave)).size;
 function goals(x) {
   return scopeKeys.filter((k) => Number(x[k]) > 0);
 }
+function attainmentTotals(rows) {
+  let goal = 0;
+  let progress = 0;
+  for (const row of rows) {
+    for (const key of goals(row)) {
+      goal += Number(row[key]);
+      progress += actual(row, key);
+    }
+  }
+  return { goal, progress };
+}
 function metrics(x) {
   return keys.filter((k) => Number(x[k]) > 0);
 }
@@ -5190,13 +5201,11 @@ function trafficIndicator(x, k) {
   `;
 }
 function pct(x) {
-  const a = goals(x);
-  return a.length
-    ? (a.reduce((s, k) => s + actual(x, k) / Number(x[k]), 0) / a.length) * 100
-    : 0;
+  const { goal, progress } = attainmentTotals([x]);
+  return goal ? (progress / goal) * 100 : 0;
 }
 function format(x) {
-  return pct(x).toFixed(1) + "%";
+  return pct(x).toFixed(2) + "%";
 }
 function save() {
   localStorage.setItem("f2f-avances-2026", JSON.stringify(advances));
@@ -5299,7 +5308,7 @@ function duelContent(x) {
           ${
             winner === r.id
               ? '<span class="win">Líder provisional</span>'
-              : '<span class="tiny">Cumplimiento promedio</span>'
+              : '<span class="tiny">Alcance general</span>'
           }
         </p>
         <p class="${hasData(r) ? "win" : "muted"}">
@@ -5631,13 +5640,13 @@ function renderRanking() {
     );
   $("rankNote").textContent =
     {
-      all: "Se muestran todos los participantes de todas las categorías, ordenados por cumplimiento promedio.",
+      all: "Se muestran todos los participantes de todas las categorías, ordenados por alcance general.",
       winners: "Se muestran solo los ganadores provisionales por llave.",
       ties: "Se muestran solo los empates por llave.",
       nonWinners:
         "Se muestran quienes no son ganadores ni empates, incluidos duelos pendientes y participantes sin rival.",
     }[mode] ||
-    "Se muestran todos los participantes de todas las categorías, ordenados por cumplimiento promedio.";
+    "Se muestran todos los participantes de todas las categorías, ordenados por alcance general.";
 }
 function exportRanking() {
   const { sorted, result } = ranked();
@@ -6082,8 +6091,8 @@ refreshCloud();
 
 // Dashboard PRO: solo lectura; utiliza los mismos datos y cálculos del ranking.
 const dashKeys = scopeKeys;
-function dashPct(value) {
-  return `${Number(value).toFixed(1)}%`;
+function dashPct(value, decimals = 1) {
+  return `${Number(value).toFixed(decimals)}%`;
 }
 function dashRows() {
   return base.filter(
@@ -6120,8 +6129,10 @@ function renderDashboard() {
     groups.get(key).push(row);
   }
   $("dashTotal").textContent = rows.length.toLocaleString("es-GT");
+  const totals = attainmentTotals(rows);
   $("dashAverage").textContent = dashPct(
-    rows.length ? rows.reduce((sum, row) => sum + pct(row), 0) / rows.length : 0,
+    totals.goal ? (totals.progress / totals.goal) * 100 : 0,
+    2,
   );
   $("dashReached").textContent = rows.filter((row) => pct(row) >= 100).length;
   $("dashPairs").textContent = groups.size;
@@ -6146,7 +6157,7 @@ function renderDashboard() {
     ? leaders
         .map(
           (row, index) =>
-            `<div class="dash-leader"><span class="pro-medal">${["🥇","🥈","🥉"][index]}</span><span>${safe(row.nombre)}<br><small>${safe(row.canal)}</small></span><b>${dashPct(pct(row))}</b></div>`,
+            `<div class="dash-leader"><span class="pro-medal">${["🥇","🥈","🥉"][index]}</span><span>${safe(row.nombre)}<br><small>${safe(row.canal)}</small></span><b>${dashPct(pct(row), 2)}</b></div>`,
         )
         .join("")
     : "Sin participantes";
@@ -6184,7 +6195,7 @@ function renderDashboard() {
 
   if (highlight) {
     const [first, second] = highlight.group;
-    $("dashDuel").innerHTML = `<p class="tiny">${safe(first.canal)} · Llave ${safe(first.llave)}</p><div class="dash-duel-people"><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(first.nombre)}</b><strong>${dashPct(pct(first))}</strong></span></div><em>VS</em><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(second.nombre)}</b><strong>${dashPct(pct(second))}</strong></span></div></div><p class="tiny">Resultado provisional</p><button type="button" id="dashViewDuel">Ver duelo</button>`;
+    $("dashDuel").innerHTML = `<p class="tiny">${safe(first.canal)} · Llave ${safe(first.llave)}</p><div class="dash-duel-people"><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(first.nombre)}</b><strong>${dashPct(pct(first), 2)}</strong></span></div><em>VS</em><div class="dash-duel-person"><span class="dash-duel-avatar" aria-hidden="true"></span><span class="dash-duel-person-details"><b>${safe(second.nombre)}</b><strong>${dashPct(pct(second), 2)}</strong></span></div></div><p class="tiny">Resultado provisional</p><button type="button" id="dashViewDuel">Ver duelo</button>`;
     $("dashViewDuel").addEventListener("click", () => openDuel(first.id));
   } else {
     $("dashDuel").textContent = "No hay duelos resueltos en esta selección.";

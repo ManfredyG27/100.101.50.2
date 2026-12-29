@@ -391,11 +391,11 @@ function renderTabs() {
   const groupedChannels = new Set(
     categoryGroups.flatMap((group) => group.channels.map(({ value }) => value)),
   );
-  const groups = [...categoryGroups];
+  const groups = sessionRole === 'vendedor' ? categoryGroups.slice(0,2) : [...categoryGroups];
   const otherChannels = channels
     .filter((channel) => !groupedChannels.has(channel))
     .map((value) => ({ value, label: value }));
-  if (otherChannels.length) {
+  if (otherChannels.length && sessionRole !== 'vendedor') {
     groups.push({ title: "Otras categorías", channels: otherChannels });
   }
   $("tabs").innerHTML = groups
@@ -1025,8 +1025,8 @@ async function uploadToCloud(data, nextAdvances) {
   }
   $('adminToken').value='';
 }
-$('cloudRefresh').addEventListener('click',refreshCloud);
-refreshCloud();
+$('cloudRefresh').addEventListener('click',()=>{if(sessionToken)refreshCloud();});
+// La consulta a D1 comienza solamente después de autenticar.
 
 // Dashboard PRO: solo lectura; utiliza los mismos datos y cálculos del ranking.
 const dashKeys = scopeKeys;
@@ -1154,7 +1154,18 @@ renderDashboard();
 dashboardReady = true;
 renderDashboard();
 
-$("duelsQuick").addEventListener("click",()=>{ $("categoriesTab").click(); $("detail").scrollIntoView({behavior:"smooth",block:"start"}); });
+const duelsQuick = document.getElementById("duelsQuick");
+
+if (duelsQuick) {
+  duelsQuick.addEventListener("click", () => {
+    document.getElementById("categoriesTab").click();
+
+    document.getElementById("detail").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+}
 
 function applySession(role,token,nombre){
  sessionRole=role;sessionToken=token;
@@ -1174,4 +1185,4 @@ $('loginForm').addEventListener('submit',async e=>{
  $('loginPassword').value='';$('loginError').textContent='';applySession(data.role,data.token,data.nombre);
  }catch(error){$('loginError').textContent=error.message}
 });
-$('logoutBtn').addEventListener('click',()=>{sessionToken=null;sessionRole=null;base=[];advances={};document.body.classList.add('auth-locked');$('loginScreen').hidden=false;$('sessionBar').hidden=true;$('duelDialog').close();localStorage.removeItem('f2f-participantes-2026');localStorage.removeItem('f2f-avances-2026');});
+$('logoutBtn').addEventListener('click',()=>{sessionToken=null;sessionRole=null;base=[];advances={};document.body.classList.add('auth-locked');$('loginScreen').hidden=false;$('sessionBar').hidden=true;if($('duelDialog').open)$('duelDialog').close();channels.splice(0);$('channel').innerHTML='';$('tabs').innerHTML='';localStorage.removeItem('f2f-participantes-2026');localStorage.removeItem('f2f-avances-2026');});

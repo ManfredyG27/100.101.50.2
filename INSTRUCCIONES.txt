@@ -1,18 +1,37 @@
-FACE TO FACE - INICIO DE SESION CON ROLES
+FACE TO FACE - INICIO DE SESION CON USUARIOS DE D1
 
-1. HAZ RESPALDO del Worker actual y de los archivos GitHub.
-2. Publica worker.js en face-to-face-api, conservando el binding DB_face_to_face hacia facetoface.
-3. En Settings > Variables and Secrets agrega 3 secretos con valores diferentes y largos:
-   VENDEDOR_PASSWORD: contraseña para vendedores.
-   SUPERVISOR_PASSWORD: contraseña para supervisores.
-   SESSION_SECRET: cadena aleatoria de al menos 32 caracteres.
-   Conserva ADMIN_TOKEN, utilizado además para subir Excel.
-4. En GitHub reemplaza index.html, app.js, styles.css por los del ZIP.
-5. Inicia sesión como vendedor y confirma que solo aparecen Categorías y las agrupaciones Vendedores General / Vendedores Postpago.
-6. Cierra sesión e inicia como supervisor: Dashboard, Ranking, Categorías y Cargar Excel.
-7. Para subir Excel, el supervisor necesita también ADMIN_TOKEN.
+1. Publica worker.js en el Worker face-to-face-api y conserva el binding
+   DB_face_to_face hacia facetoface.
+2. En Settings > Variables and Secrets conserva ADMIN_TOKEN y configura
+   SESSION_SECRET con un valor aleatorio largo (al menos 32 caracteres).
+   VENDEDOR_PASSWORD y SUPERVISOR_PASSWORD ya no se usan.
+3. Publica index.html, app.js y styles.css en GitHub Pages.
+4. El formulario ahora solicita Usuario y Contraseña. El Worker busca el
+   usuario activo en D1 y toma su rol de la columna usuarios.rol.
+5. Los hashes de contraseña deben tener este formato:
+   pbkdf2_sha256$600000$<sal-base64url>$<hash-base64url>
+   Las contraseñas nuevas deben tener entre 12 y 128 caracteres.
 
-IMPORTANTE: los dos perfiles usan una contraseña compartida por rol, no cuentas individuales. El token dura 4 horas y se guarda solo en memoria; recargar requiere volver a iniciar sesión.
-El Worker filtra en el servidor las categorías de vendedor y deniega escritura. No elimina ni altera la tabla existente ni sus 410 registros.
-ANTES DE PUBLICAR: el repositorio anterior ya contenía datos de participantes incrustados; esta versión elimina esa lista del app.js, pero conviene eliminar versiones públicas antiguas y revisar otros archivos expuestos.
-El CORS permite cualquier origen; para producción conviene limitarlo a tu dominio de GitHub Pages/Cloudflare.
+RESTABLECER CONTRASEÑA DE UN USUARIO ACTIVO
+
+Los hashes existentes no se pueden validar hasta convertirlos al formato
+anterior. Después de desplegar worker.js, ejecuta este bloque en PowerShell
+por cada usuario activo. No pongas la contraseña directamente en el comando:
+
+  $worker = "https://face-to-face-api.iphone-antonio27.workers.dev"
+  $adminToken = Read-Host "ADMIN_TOKEN del Worker"
+  $usuario = Read-Host "Usuario existente en D1"
+  $securePassword = Read-Host "Nueva contraseña (12 caracteres mínimo)" -AsSecureString
+  $password = [System.Net.NetworkCredential]::new("", $securePassword).Password
+  $body = @{ usuario = $usuario; password = $password } | ConvertTo-Json -Compress
+  Invoke-RestMethod -Method Post -Uri "$worker/admin/reset-password" -Headers @{ "X-Admin-Token" = $adminToken } -ContentType "application/json" -Body $body
+  Remove-Variable password, body, securePassword, adminToken
+
+La ruta solo actualiza password_hash de usuarios existentes y activos. No
+devuelve ni expone hashes. Si el reset responde correctamente, inicia sesión
+con ese usuario y la nueva contraseña.
+
+Los vendedores solo pueden consultar las categorías permitidas por el Worker.
+Los supervisores pueden ver Dashboard, Ranking, Categorías y Cargar Excel.
+La carga de Excel también requiere ADMIN_TOKEN. Las sesiones duran 4 horas.
+No se cambia el esquema de D1 ni se modifican los participantes.

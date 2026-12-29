@@ -1156,10 +1156,10 @@ renderDashboard();
 
 $("duelsQuick").addEventListener("click",()=>{ $("categoriesTab").click(); $("detail").scrollIntoView({behavior:"smooth",block:"start"}); });
 
-function applySession(role,token){
+function applySession(role,token,nombre){
  sessionRole=role;sessionToken=token;
  document.body.classList.remove('auth-locked');$('loginScreen').hidden=true;
- $('sessionBar').hidden=false;$('sessionRole').textContent=role==='supervisor'?'Supervisor':'Vendedor';
+ $('sessionBar').hidden=false;$('sessionRole').textContent=`${nombre} · ${role==='supervisor'?'Supervisor':'Vendedor'}`;
  for(const id of ['dashboardTab','rankingTab','participantsTab'])$(id).hidden=role!=='supervisor';
  $('legacySummary').hidden=role!=='supervisor';
  $('categoriesTab').click();
@@ -1168,10 +1168,10 @@ function applySession(role,token){
 }
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginError').textContent='Validando acceso…';
- try{const role=$('loginRole').value;const password=$('loginPassword').value;
- const res=await fetch(API_URL+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,password})});
+ try{const usuario=$('loginUser').value.trim();const password=$('loginPassword').value;
+ const res=await fetch(API_URL+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario,password})});
  const data=await res.json();if(!res.ok||!data.token)throw Error(data.error||'No autorizado');
- $('loginPassword').value='';$('loginError').textContent='';applySession(data.role,data.token);
+ $('loginPassword').value='';$('loginError').textContent='';applySession(data.role,data.token,data.nombre);
  }catch(error){$('loginError').textContent=error.message}
 });
 $('logoutBtn').addEventListener('click',()=>{sessionToken=null;sessionRole=null;base=[];advances={};document.body.classList.add('auth-locked');$('loginScreen').hidden=false;$('sessionBar').hidden=true;$('duelDialog').close();localStorage.removeItem('f2f-participantes-2026');localStorage.removeItem('f2f-avances-2026');});

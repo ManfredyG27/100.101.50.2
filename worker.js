@@ -33,12 +33,58 @@ const decode = (s) =>
     ),
     (c) => c.charCodeAt(0),
   );
+const PASSWORD_ITERATIONS = 600000;
+async function derivePassword(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" },
+      key,
+      256,
+    ),
+  );
+}
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derivePassword(password, salt);
+  return `pbkdf2_sha256$${PASSWORD_ITERATIONS}$${b64(salt)}$${b64(hash)}`;
+}
+function equalBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+async function verifyPassword(password, encoded) {
+  const parts = typeof encoded === "string" ? encoded.split("$") : [];
+  if (
+    parts.length !== 4 ||
+    parts[0] !== "pbkdf2_sha256" ||
+    Number(parts[1]) !== PASSWORD_ITERATIONS
+  )
+    return false;
+  let salt;
+  let expected;
+  try {
+    salt = decode(parts[2]);
+    expected = decode(parts[3]);
+  } catch {
+    return false;
+  }
+  if (salt.length !== 16 || expected.length !== 32) return false;
+  return equalBytes(await derivePassword(password, salt), expected);
+}
 async function signature(value, secret) {
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
-    "HMAC",
-    { hash: "SHA-256" },
+    { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
@@ -102,32 +148,83 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname;
     if (path === "/login" && req.method === "POST") {
+      if (!env.SESSION_SECRET)
+        return reply({ error: "Configura SESSION_SECRET en el Worker" }, 503);
+      if (!env.DB_face_to_face)
+        return reply({ error: "Falta binding DB_face_to_face" }, 503);
+      const body = await req.json().catch(() => null);
+      const usuario = typeof body?.usuario === "string" ? body.usuario.trim() : "";
+      const password = body?.password;
       if (
-        !env.SESSION_SECRET ||
-        !env.VENDEDOR_PASSWORD ||
-        !env.SUPERVISOR_PASSWORD
-      )
-        return reply({ error: "Configura los secretos del Worker" }, 503);
-      const { role, password } = await req.json().catch(() => ({}));
-      if (
-        !["vendedor", "supervisor"].includes(role) ||
-        typeof password !== "string"
+        !usuario ||
+        typeof password !== "string" ||
+        password.length > 128
       )
         return reply({ error: "Credenciales inválidas" }, 401);
-      const correct =
-        role === "supervisor" ? env.SUPERVISOR_PASSWORD : env.VENDEDOR_PASSWORD;
-      // Passwords are secrets stored server-side, never in GitHub.
-      if (password !== correct)
-        return reply({ error: "Credenciales inválidas" }, 401);
-      const payload = b64(
-        encoder.encode(
-          JSON.stringify({ role, exp: Date.now() + 4 * 60 * 60 * 1000 }),
-        ),
-      );
-      return reply({
-        role,
-        token: payload + "." + (await signature(payload, env.SESSION_SECRET)),
-      });
+      try {
+        const account = await env.DB_face_to_face
+          .prepare(
+            "SELECT nombre, password_hash, rol FROM usuarios WHERE usuario = ? AND activo = 1 LIMIT 1",
+          )
+          .bind(usuario)
+          .first();
+        if (
+          !account ||
+          !["vendedor", "supervisor"].includes(account.rol) ||
+          !(await verifyPassword(password, account.password_hash))
+        )
+          return reply({ error: "Usuario o contraseña incorrectos" }, 401);
+        const payload = b64(
+          encoder.encode(
+            JSON.stringify({
+              role: account.rol,
+              exp: Date.now() + 4 * 60 * 60 * 1000,
+            }),
+          ),
+        );
+        return reply({
+          role: account.rol,
+          nombre: account.nombre,
+          token: payload + "." + (await signature(payload, env.SESSION_SECRET)),
+        });
+      } catch (e) {
+        console.error(e);
+        return reply({ error: "No se pudo validar la cuenta en D1" }, 500);
+      }
+    }
+    if (path === "/admin/reset-password" && req.method === "POST") {
+      if (!env.DB_face_to_face)
+        return reply({ error: "Falta binding DB_face_to_face" }, 503);
+      if (
+        !env.ADMIN_TOKEN ||
+        req.headers.get("X-Admin-Token") !== env.ADMIN_TOKEN
+      )
+        return reply({ error: "Token administrador incorrecto" }, 401);
+      const body = await req.json().catch(() => null);
+      const usuario = typeof body?.usuario === "string" ? body.usuario.trim() : "";
+      const password = body?.password;
+      if (!usuario || typeof password !== "string" || password.length < 12)
+        return reply(
+          { error: "Indica un usuario y una contraseña de al menos 12 caracteres" },
+          400,
+        );
+      if (password.length > 128)
+        return reply({ error: "La contraseña no puede superar 128 caracteres" }, 400);
+      try {
+        const passwordHash = await hashPassword(password);
+        const result = await env.DB_face_to_face
+          .prepare(
+            "UPDATE usuarios SET password_hash = ? WHERE usuario = ? AND activo = 1",
+          )
+          .bind(passwordHash, usuario)
+          .run();
+        if (!result.meta?.changes)
+          return reply({ error: "Usuario no encontrado o desactivado" }, 404);
+        return reply({ actualizado: true });
+      } catch (e) {
+        console.error(e);
+        return reply({ error: "No se pudo actualizar la contraseña en D1" }, 500);
+      }
     }
     const user = await authorize(req, env);
     if (!user) return reply({ error: "Sesión no válida o vencida" }, 401);

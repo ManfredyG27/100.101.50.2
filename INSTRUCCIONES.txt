@@ -1,9 +1,18 @@
-Dashboard PRO Face to Face
+FACE TO FACE - INICIO DE SESION CON ROLES
 
-1. Haz una copia de los archivos actuales de GitHub.
-2. Reemplaza solamente index.html y app.js en la raiz del repositorio.
-3. Conserva tu styles.css actual sin cambios.
-4. Confirma el commit y espera el despliegue de Cloudflare Pages o GitHub Pages.
-5. Abre la pagina y comprueba Dashboard PRO. Los datos se actualizan al consultar D1.
+1. HAZ RESPALDO del Worker actual y de los archivos GitHub.
+2. Publica worker.js en face-to-face-api, conservando el binding DB_face_to_face hacia facetoface.
+3. En Settings > Variables and Secrets agrega 3 secretos con valores diferentes y largos:
+   VENDEDOR_PASSWORD: contraseña para vendedores.
+   SUPERVISOR_PASSWORD: contraseña para supervisores.
+   SESSION_SECRET: cadena aleatoria de al menos 32 caracteres.
+   Conserva ADMIN_TOKEN, utilizado además para subir Excel.
+4. En GitHub reemplaza index.html, app.js, styles.css por los del ZIP.
+5. Inicia sesión como vendedor y confirma que solo aparecen Categorías y las agrupaciones Vendedores General / Vendedores Postpago.
+6. Cierra sesión e inicia como supervisor: Dashboard, Ranking, Categorías y Cargar Excel.
+7. Para subir Excel, el supervisor necesita también ADMIN_TOKEN.
 
-No requiere modificar Worker ni la tabla D1. No carga ni modifica datos.
+IMPORTANTE: los dos perfiles usan una contraseña compartida por rol, no cuentas individuales. El token dura 4 horas y se guarda solo en memoria; recargar requiere volver a iniciar sesión.
+El Worker filtra en el servidor las categorías de vendedor y deniega escritura. No elimina ni altera la tabla existente ni sus 410 registros.
+ANTES DE PUBLICAR: el repositorio anterior ya contenía datos de participantes incrustados; esta versión elimina esa lista del app.js, pero conviene eliminar versiones públicas antiguas y revisar otros archivos expuestos.
+El CORS permite cualquier origen; para producción conviene limitarlo a tu dominio de GitHub Pages/Cloudflare.

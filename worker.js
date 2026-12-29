@@ -33,7 +33,7 @@ const decode = (s) =>
     ),
     (c) => c.charCodeAt(0),
   );
-const PASSWORD_ITERATIONS = 600000;
+const PASSWORD_ITERATIONS = 100000;
 async function derivePassword(password, salt) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -42,13 +42,27 @@ async function derivePassword(password, salt) {
     false,
     ["deriveBits"],
   );
-  return new Uint8Array(
-    await crypto.subtle.deriveBits(
-      { name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" },
-      key,
-      256,
-    ),
+  try {
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: PASSWORD_ITERATIONS,
+      hash: "SHA-256"
+    },
+    key,
+    256
   );
+
+  return new Uint8Array(bits);
+} catch (error) {
+  console.error(
+    "Error PBKDF2:",
+    error.name,
+    error.message
+  );
+  throw error;
+}
 }
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -192,6 +206,28 @@ export default {
         return reply({ error: "No se pudo validar la cuenta en D1" }, 500);
       }
     }
+      if (path === "/admin/create-user" && req.method === "POST") {
+        if (!env.DB_face_to_face) return reply({ error: "Falta binding DB_face_to_face" }, 503);
+        if (!env.ADMIN_TOKEN || req.headers.get("X-Admin-Token") !== env.ADMIN_TOKEN)
+          return reply({ error: "Token administrador incorrecto" }, 401);
+        const body = await req.json().catch(() => null);
+        const usuario = typeof body?.usuario === "string" ? body.usuario.trim() : "";
+        const nombre = typeof body?.nombre === "string" ? body.nombre.trim() : "";
+        const password = body?.password;
+        const rol = body?.rol;
+        if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(usuario) || !nombre || nombre.length > 100 ||
+            !["vendedor", "supervisor"].includes(rol) || typeof password !== "string" ||
+            password.length < 12 || password.length > 128)
+          return reply({ error: "Datos invalidos: usuario 3-50 caracteres, nombre, rol y contrasena de 12-128 caracteres" }, 400);
+        try {
+          const hash = await hashPassword(password);
+          const result = await env.DB_face_to_face.prepare(
+            "INSERT INTO usuarios (usuario,nombre,password_hash,rol,activo) VALUES (?,?,?,?,1) ON CONFLICT(usuario) DO NOTHING"
+          ).bind(usuario,nombre,hash,rol).run();
+          if (!result.meta?.changes) return reply({ error: "El usuario ya existe. Usa reset-password para cambiar la contrasena." }, 409);
+          return reply({ creado: true, usuario, rol }, 201);
+        } catch (e) { console.error(e); return reply({ error: "No se pudo crear el usuario en D1" }, 500); }
+      }
     if (path === "/admin/reset-password" && req.method === "POST") {
       if (!env.DB_face_to_face)
         return reply({ error: "Falta binding DB_face_to_face" }, 503);
@@ -307,3 +343,4 @@ export default {
     }
   },
 };
+

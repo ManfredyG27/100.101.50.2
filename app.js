@@ -5340,13 +5340,15 @@ function duelContent(x) {
 
   return `
     <h2>Duelo · ${safe(x.canal)} · Llave ${safe(x.llave)}</h2>
-    <div class="versus">
-      ${card(x)}
-      <div class="vs">VS</div>
-      ${card(opponents[0])}
+    <div class="versus${group.length === 3 ? " versus-three" : ""}">
+      ${
+        group.length === 3
+          ? group.map(card).join("")
+          : `${card(x)}<div class="vs">VS</div>${card(opponents[0])}`
+      }
     </div>
     ${
-      opponents.length > 1
+      group.length > 3
         ? `<p class="notice">Esta llave tiene ${group.length} participantes. Se muestra el primer rival.</p>`
         : ""
     }

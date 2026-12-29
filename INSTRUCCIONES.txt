@@ -1,37 +1,9 @@
-FACE TO FACE - INICIO DE SESION CON USUARIOS DE D1
+Dashboard PRO Face to Face
 
-1. Publica worker.js en el Worker face-to-face-api y conserva el binding
-   DB_face_to_face hacia facetoface.
-2. En Settings > Variables and Secrets conserva ADMIN_TOKEN y configura
-   SESSION_SECRET con un valor aleatorio largo (al menos 32 caracteres).
-   VENDEDOR_PASSWORD y SUPERVISOR_PASSWORD ya no se usan.
-3. Publica index.html, app.js y styles.css en GitHub Pages.
-4. El formulario ahora solicita Usuario y Contraseña. El Worker busca el
-   usuario activo en D1 y toma su rol de la columna usuarios.rol.
-5. Los hashes de contraseña deben tener este formato:
-   pbkdf2_sha256$600000$<sal-base64url>$<hash-base64url>
-   Las contraseñas nuevas deben tener entre 12 y 128 caracteres.
+1. Haz una copia de los archivos actuales de GitHub.
+2. Reemplaza solamente index.html y app.js en la raiz del repositorio.
+3. Conserva tu styles.css actual sin cambios.
+4. Confirma el commit y espera el despliegue de Cloudflare Pages o GitHub Pages.
+5. Abre la pagina y comprueba Dashboard PRO. Los datos se actualizan al consultar D1.
 
-RESTABLECER CONTRASEÑA DE UN USUARIO ACTIVO
-
-Los hashes existentes no se pueden validar hasta convertirlos al formato
-anterior. Después de desplegar worker.js, ejecuta este bloque en PowerShell
-por cada usuario activo. No pongas la contraseña directamente en el comando:
-
-  $worker = "https://face-to-face-api.iphone-antonio27.workers.dev"
-  $adminToken = Read-Host "ADMIN_TOKEN del Worker"
-  $usuario = Read-Host "Usuario existente en D1"
-  $securePassword = Read-Host "Nueva contraseña (12 caracteres mínimo)" -AsSecureString
-  $password = [System.Net.NetworkCredential]::new("", $securePassword).Password
-  $body = @{ usuario = $usuario; password = $password } | ConvertTo-Json -Compress
-  Invoke-RestMethod -Method Post -Uri "$worker/admin/reset-password" -Headers @{ "X-Admin-Token" = $adminToken } -ContentType "application/json" -Body $body
-  Remove-Variable password, body, securePassword, adminToken
-
-La ruta solo actualiza password_hash de usuarios existentes y activos. No
-devuelve ni expone hashes. Si el reset responde correctamente, inicia sesión
-con ese usuario y la nueva contraseña.
-
-Los vendedores solo pueden consultar las categorías permitidas por el Worker.
-Los supervisores pueden ver Dashboard, Ranking, Categorías y Cargar Excel.
-La carga de Excel también requiere ADMIN_TOKEN. Las sesiones duran 4 horas.
-No se cambia el esquema de D1 ni se modifican los participantes.
+No requiere modificar Worker ni la tabla D1. No carga ni modifica datos.

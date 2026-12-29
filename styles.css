@@ -370,5 +370,3 @@ body:has(#dashboard:not([hidden])) .wrap{max-width:1650px;width:calc(100% - 40px
 .duel-dialog-header{display:flex;justify-content:flex-end;margin-bottom:8px}
 .duel-dialog-header button{background:#c90025;color:white;border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
 @media(max-width:600px){.duel-dialog{padding:16px}}
-
-[hidden]{display:none!important}

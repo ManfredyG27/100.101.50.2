@@ -5287,10 +5287,8 @@ function duelContent(x) {
   let winner = null;
 
   if (group.length > 1 && group.every(hasData)) {
-    const sorted = [...group].sort((a, b) => pct(b) - pct(a));
-    if (Math.abs(pct(sorted[0]) - pct(sorted[1])) >= 0.000001) {
-      winner = sorted[0].id;
-    }
+    const winners = winningParticipants(group);
+    if (winners.length === 1) winner = winners[0].id;
   }
 
   function card(r) {
@@ -5548,6 +5546,49 @@ function hasData(r) {
     Object.prototype.hasOwnProperty.call(advances[r.id] || {}, k),
   );
 }
+function isGeneralVendor(r) {
+  return categoryGroups.some(
+    ({ title, channels }) =>
+      title === "Vendedores General" &&
+      channels.some(({ value }) => value === r.canal),
+  );
+}
+function productAttainment(r, key) {
+  const goal = Number(r[key]);
+  return goal > 0 ? actual(r, key) / goal : 0;
+}
+function meetsAllProductGoals(r) {
+  return scopeKeys.every(
+    (key) => Number(r[key]) > 0 && actual(r, key) >= Number(r[key]),
+  );
+}
+function compareGeneralAttainment(a, b) {
+  const smartDifference =
+    productAttainment(b, "smart") - productAttainment(a, "smart");
+  if (Math.abs(smartDifference) >= 0.000001) return smartDifference;
+
+  const otherProductsDifference =
+    productAttainment(b, "post") +
+    productAttainment(b, "kit") -
+    productAttainment(a, "post") -
+    productAttainment(a, "kit");
+  return Math.abs(otherProductsDifference) >= 0.000001
+    ? otherProductsDifference
+    : 0;
+}
+function winningParticipants(group) {
+  const useGeneralRule = group.length > 0 && isGeneralVendor(group[0]);
+  const qualified = useGeneralRule ? group.filter(meetsAllProductGoals) : [];
+  const candidates = qualified.length > 0 ? qualified : group;
+  const compare = qualified.length
+    ? compareGeneralAttainment
+    : (a, b) => pct(b) - pct(a);
+  const sorted = [...candidates].sort(compare);
+  if (sorted.length === 0) return [];
+
+  const tied = sorted.filter((r) => Math.abs(compare(sorted[0], r)) < 0.000001);
+  return tied;
+}
 function outcomes() {
   const arr = base;
   const groups = new Map();
@@ -5566,15 +5607,13 @@ function outcomes() {
       group.forEach((r) => result.set(r.id, "Pendiente"));
       continue;
     }
-    const sorted = [...group].sort((a, b) => pct(b) - pct(a));
-    const top = pct(sorted[0]);
-    const tied = sorted.filter((r) => Math.abs(pct(r) - top) < 0.000001);
+    const winners = winningParticipants(group);
     group.forEach((r) =>
       result.set(
         r.id,
-        tied.length > 1 && tied.includes(r)
+        winners.length > 1 && winners.includes(r)
           ? "Empate"
-          : r.id === sorted[0].id
+          : winners[0]?.id === r.id
             ? "Ganador provisional"
             : "No ganador",
       ),
@@ -5601,11 +5640,7 @@ function renderRanking() {
     (g) => g.length < 2 || !g.every(hasData),
   ).length;
   const ties = [...groups.values()].filter(
-    (g) =>
-      g.length > 1 &&
-      g.every(hasData) &&
-      g.filter((r) => Math.abs(pct(r) - Math.max(...g.map(pct))) < 0.000001)
-        .length > 1,
+    (g) => g.some((r) => result.get(r.id) === "Empate"),
   ).length;
   $("rankStats").innerHTML = [
     ["Participantes", arr.length],
@@ -6225,12 +6260,18 @@ function renderDashboard() {
       pending++;
       continue;
     }
-    const sorted = [...group].sort((a, b) => pct(b) - pct(a));
-    const difference = Math.abs(pct(sorted[0]) - pct(sorted[1]));
-    if (difference < 0.000001) {
+    const winners = winningParticipants(group);
+    if (winners.length > 1) {
       tied++;
     } else {
       resolved++;
+      const sorted = [
+        winners[0],
+        ...group
+          .filter((r) => r.id !== winners[0].id)
+          .sort((a, b) => pct(b) - pct(a)),
+      ];
+      const difference = Math.abs(pct(sorted[0]) - pct(sorted[1]));
       if (!highlight || difference > highlight.difference) {
         highlight = { group: sorted, difference };
       }
